@@ -6,24 +6,26 @@ LockGlance is a small menu bar app (no Dock icon) written in Swift and SwiftUI. 
 
 ## Widgets
 
+Sizes follow a grid of square tiles: **Small** is one tile, **Medium** two side by side, **Large** three, plus **Tall** (1×2), **Big** (2×2) and **Mini** (a quarter tile). **Bars** are one or two tiles long and can lie horizontally or stand vertically. Every widget can have the glass card or **no background** (straight on the wallpaper), per widget or for all of them in General. Agent Status, Next Event and Devices bars can **fit to content**: they're only as long as what they show, e.g. one spinner per running chat.
+
 | Widget | Sizes | Data |
 |---|---|---|
-| Clock | Small, Medium, Bar | Digital or analogue, optional seconds |
-| World Clocks | Small, Medium, Wide, Bar | Any cities (list or dials), with day and hour offset |
-| Calendar | Small, Medium, Large | Date, Agenda or Month style. Titles can be hidden ("Busy") |
-| Next Event | Bar, Small | **Only the time** of your next event ("Next 14:30 · in 40 min"), never the title |
-| Photos | Small – Large, Tall, Wide | Apple Photos Favourites, an album, or a folder. Rotates |
-| Now Playing | Bar, Small, Medium, Wide | Music and Spotify, with artwork and progress |
-| Weather | Mini, Small, Medium, Wide | Current conditions, hourly, 5-day |
-| Rain | Bar, Medium, Wide | 15-minute precipitation bars: when it starts, how heavy (mm/h), chance |
-| Day Bar | Vertical, Tall | Today's daylight as a vertical sky-coloured bar with sunrise, sunset and *now* |
-| Battery | Mini, Small, Bar | This Mac's charge and time left |
+| Clock | Small, Medium, Bars | Digital or analogue, optional seconds |
+| World Clocks | Small, Medium, Large, Long bar | Any cities (list or dials), with day and hour offset |
+| Calendar | Small, Medium, Large, Big | Date, Agenda or Month style. Titles can be hidden ("Busy") |
+| Next Event | Bars, Small | The time of your next event ("Next 14:30 · in 40 min"). The title only if you turn it on |
+| Photos | Small, Medium, Large, Tall, Big | Apple Photos Favourites, an album, or a folder. Rotates |
+| Now Playing | Medium, Small, Large, Bars | Music and Spotify, with artwork and progress |
+| Weather | Small, Medium, Large, Mini, Bar | Current conditions, hourly, 5-day |
+| Rain | Bars, Medium, Large | 15-minute precipitation bars: when it starts, how heavy (mm/h), chance |
+| Day Bar | Bars, Medium, Large, Tall | Today's daylight as a sky-coloured bar with sunrise, sunset and *now* |
+| Battery | Mini, Small, Bars | This Mac's charge and time left |
 | System | Small, Medium | CPU (with history), memory, disk, network, uptime |
-| Devices | Small, Medium, Bar | Bluetooth keyboard, mouse, trackpad, AirPods (L/R/case) |
-| Ticker Bar | Bar, Wide | Your symbols' prices and change, scrolling if they don't fit |
-| Stocks | Small, Medium, Large | One symbol's chart (today, 5 days, month, year) or a watchlist |
-| Agent Status | Bar, Small, Medium | Claude Code / OpenCode chats: working, needs you, done, failed. Status only |
-| Claude Usage | Bar, Small, Medium | Your Claude 5-hour and weekly limits, with reset times |
+| Devices | Small, Medium, Bars | Bluetooth keyboard, mouse, trackpad, AirPods (L/R/case) |
+| Ticker Bar | Bars, Medium, Large | Your symbols' prices and change, scrolling if they don't fit |
+| Stocks | Small, Medium, Large, Big | One symbol's chart (today, 5 days, month, year) or a watchlist |
+| Agent Status | Bars, Small, Medium | Claude Code / OpenCode chats: working, needs you, done, failed. Titles only if you turn them on |
+| Claude Usage | Small, Medium, Bars | Your Claude 5-hour and weekly limits, with reset times |
 
 Several widgets can hide themselves when they have nothing to show (no next event, nothing playing, no rain coming, no agents running).
 
@@ -59,7 +61,7 @@ The first launch opens Settings. Then:
   - Spotify's artwork CDN (`i.scdn.co`) for the current cover, if you use Spotify.
 - Calendar, Photos, Music and Spotify are read locally and only shown, never sent anywhere.
 - Settings live in `~/Library/Application Support/LockGlance/config.json`, readable only by you (0600).
-- Agent status shows **only states**, never titles, folders, prompts or links.
+- Agent status shows **only states** unless you turn on chat titles for that widget; never folders, prompts or links. The same goes for event titles in Next Event.
 - Hardened runtime, with only three entitlements: Apple Events (Music/Spotify), Calendars and Photos.
 
 ## Agent status
@@ -70,7 +72,7 @@ LockGlance reads the session files that the claude-cues hooks (Claude Code) and 
 { "state": "working", "agent": "opencode", "start": 1796827438, "updated": 1796827438, "pid": 11098, "subagents": 0 }
 ```
 
-`state` is `working`, `asking`, `done` or `failed`. A file that disappears means the chat was stopped or closed. Fields like `project` are deliberately ignored.
+`state` is `working`, `asking`, `done` or `failed`. A file that disappears means the chat was stopped or closed. `project` (the chat title) is only shown if the widget's *Show chat titles* is on.
 
 When the Mac locks, the chats that are working or waiting are noted. While locked, those and any that start later stay on the widget, so a chat that finishes shows ✓ (or ✗) instead of vanishing. Chats that had already finished before you locked aren't shown. If an agent's process dies without saying so, the chat is shown as stopped.
 

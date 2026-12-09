@@ -14,7 +14,7 @@ struct SettingsView: View {
             VStack(spacing: 12) {
                 toolbar
                 LayoutEditor(selection: $selection)
-                Text("Drag widgets to arrange them. The dashed areas are where macOS draws its clock and login. Widgets appear when you lock the Mac (⌃⌘Q).")
+                Text("Drag widgets to arrange them; they snap to a grid where tiles line up. The dashed areas are where macOS draws its clock and login. Widgets appear when you lock the Mac (⌃⌘Q).")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(.top, 34)
@@ -133,7 +133,7 @@ struct LayoutEditor: View {
     }
 
     private func widgetView(_ w: WidgetInstance, scale: CGFloat) -> some View {
-        let size = w.size.points
+        let size = w.frameSize
         let o = LayoutCanvas.origin(of: w, in: screen)
         let selected = selection == w.id
         return WidgetHost(widget: w, context: .editor)
@@ -141,7 +141,7 @@ struct LayoutEditor: View {
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
             .overlay(
-                RoundedRectangle(cornerRadius: (w.size == .miniBar ? size.height / 2 : 24) * scale + 3, style: .continuous)
+                RoundedRectangle(cornerRadius: (w.size.isBar ? min(size.width, size.height) / 2 : 24) * scale + 3, style: .continuous)
                     .stroke(Color.accentColor, lineWidth: selected ? 2.5 : 0)
                     .padding(-3)
             )
@@ -152,7 +152,8 @@ struct LayoutEditor: View {
                     .onChanged { v in
                         if dragStart[w.id] == nil { dragStart[w.id] = o; selection = w.id }
                         guard let start = dragStart[w.id], let i = store.config.widgets.firstIndex(where: { $0.id == w.id }) else { return }
-                        let grid: CGFloat = 8
+                        // 18 pt steps: a tile plus its gap (180) is exactly 10 steps, so tiles line up.
+                        let grid: CGFloat = 18
                         var nx = ((start.x + v.translation.width / scale) / grid).rounded() * grid
                         var ny = ((start.y + v.translation.height / scale) / grid).rounded() * grid
                         nx = min(max(0, nx), screen.width - size.width)

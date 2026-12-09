@@ -20,6 +20,23 @@ struct WidgetInspector: View {
                 Picker("Size", selection: $widget.size) {
                     ForEach(widget.kind.sizes) { Text($0.label).tag($0) }
                 }
+                if widget.size.isBar {
+                    Picker("Direction", selection: bool(\.vertical, default: false)) {
+                        Text("Horizontal").tag(false)
+                        Text("Vertical").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if widget.kind.canFitContent {
+                        Toggle("Fit to content", isOn: bool(\.fitContent, default: false))
+                    }
+                }
+                Picker("Background", selection: Binding(get: { widget.background }, set: {
+                    widget.options.background = $0 == .auto ? nil : $0.rawValue
+                })) {
+                    ForEach(WidgetBackground.allCases) { b in
+                        Text(b == .auto ? "Default (\(store.config.glass.label))" : b.label).tag(b)
+                    }
+                }
                 if !widget.kind.styles.isEmpty {
                     Picker("Style", selection: Binding(get: { widget.style }, set: { widget.options.style = $0 })) {
                         ForEach(widget.kind.styles) { Text($0.label).tag($0.id) }
@@ -81,9 +98,10 @@ struct WidgetInspector: View {
             } footer: { Text("Choose which calendars are used under General.") }
         case .nextEvent:
             Section {
+                Toggle("Show event title", isOn: bool(\.showTitles, default: false))
                 Toggle("Include all-day events", isOn: bool(\.includeAllDay, default: false))
                 Toggle("Hide when nothing is coming up", isOn: bool(\.hideWhenEmpty, default: true))
-            } footer: { Text("Only the time is shown, never the title or place.") }
+            } footer: { Text("Without the title only the time is shown. A 1-tile bar has no room for the title unless it fits to content.") }
         case .photos:
             PhotoOptions(widget: $widget)
         case .nowPlaying:
@@ -115,9 +133,10 @@ struct WidgetInspector: View {
             } footer: { Text("Yahoo Finance tickers, e.g. AAPL, VOLV-B.ST, ^GSPC, EURUSD=X, BTC-USD. Refreshed every 5 minutes while shown.") }
         case .agents:
             Section {
+                Toggle("Show chat titles", isOn: bool(\.showTitles, default: false))
                 Toggle("Hide when no agents are running", isOn: bool(\.hideWhenEmpty, default: false))
             } footer: {
-                Text("Shows only status: working, needs you, done or failed. Sessions that finished before you locked aren't shown. No titles, folders or links.")
+                Text("Shows working, needs you, done or failed. Hidden while no chat was running when you locked and none started since; a chat that finishes while locked stays as a ✓. Never folders or links.")
             }
         case .devices:
             Section {

@@ -44,7 +44,7 @@ struct GlassCard: View {
         let cfg = store.config
         ZStack {
             switch cfg.glass {
-            case .frosted:
+            case .frosted, .none: // .none only reaches here for widgets set to Glass explicitly
                 blur
             case .clear:
                 shape.fill(Color.black.opacity(0.2))
@@ -176,12 +176,43 @@ struct Spinner: View {
     }
 }
 
-/// A centred hint for a widget that has nothing to show yet.
+struct VerticalMeter: View {
+    let fraction: Double
+    var color: Color = .white
+    var width: CGFloat = 6
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                Capsule().fill(Color.white.opacity(0.15))
+                Capsule().fill(color).frame(height: max(width, geo.size.height * max(0, min(1, fraction))))
+            }
+        }
+        .frame(width: width)
+    }
+}
+
+/// A centred hint for a widget that has nothing to show yet. `compact` puts it on one line, for bars.
 struct Placeholder: View {
     let symbol: String
     let text: String
+    var compact = false
 
     var body: some View {
+        if compact {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 13, weight: .medium)).foregroundStyle(Color.tertiaryText)
+                if !text.isEmpty {
+                    Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.secondaryText).lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            regular
+        }
+    }
+
+    private var regular: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(Color.tertiaryText)
             Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.secondaryText)
@@ -205,6 +236,14 @@ enum Fmt {
         if m < 60 { return "in \(m) min" }
         let h = m / 60, r = m % 60
         return r == 0 ? "in \(h) h" : "in \(h) h \(r) min"
+    }
+
+    /// "40m", "2h", "2h 5m"
+    static func short(_ interval: TimeInterval) -> String {
+        let m = Int((interval / 60).rounded(.up))
+        if m < 1 { return "now" }
+        if m < 60 { return "\(m)m" }
+        return m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h \(m % 60)m"
     }
 
     /// "12 min", "1 h 5 min"

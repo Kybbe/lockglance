@@ -1,7 +1,7 @@
 import Foundation
 
 /// One coding-agent chat, as far as the lock screen is concerned: which tool, what state, since when.
-/// Deliberately no title, folder or link.
+/// The title is only shown if the widget's "Show titles" is on. Never a folder or link.
 struct AgentSession: Identifiable, Equatable {
     enum State: Int, Comparable {
         case asking = 0, failed, working, done, stopped
@@ -22,6 +22,7 @@ struct AgentSession: Identifiable, Equatable {
     let start: Date
     var changed: Date
     var subagents: Int
+    var title: String?
 
     var agentName: String {
         switch agent {
@@ -83,12 +84,13 @@ final class AgentTracker {
             if var s = sessions[id] {
                 if s.state != state { s.state = state; s.changed = max(updated, since) }
                 s.subagents = subagents
+                s.title = j["project"] as? String
                 sessions[id] = s
             } else {
                 sessions[id] = AgentSession(
                     id: id, agent: j["agent"] as? String ?? "claude", state: state,
                     start: Date(timeIntervalSince1970: (j["start"] as? NSNumber)?.doubleValue ?? now.timeIntervalSince1970),
-                    changed: updated, subagents: subagents)
+                    changed: updated, subagents: subagents, title: j["project"] as? String)
             }
         }
 

@@ -29,18 +29,20 @@ struct NowPlayingWidget: View {
 
     var body: some View {
         if let np = hub.nowPlaying {
-            switch widget.size {
-            case .miniBar: bar(np)
-            case .small: small(np)
-            default: card(np)
+            if widget.isVertical {
+                vertical(np)
+            } else {
+                switch widget.size {
+                case .bar: shortBar(np)
+                case .longBar: bar(np)
+                case .small: small(np)
+                default: card(np)
+                }
             }
         } else {
-            if widget.size == .miniBar {
-                Label("Nothing playing", systemImage: "music.note").font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color.secondaryText).frame(maxWidth: .infinity)
-            } else {
-                Placeholder(symbol: "music.note", text: "Nothing playing in Music or Spotify")
-            }
+            Placeholder(symbol: "music.note",
+                        text: widget.isVertical ? "" : widget.size.isBar ? "Nothing playing" : "Nothing playing in Music or Spotify",
+                        compact: widget.size.isBar)
         }
     }
 
@@ -83,6 +85,22 @@ struct NowPlayingWidget: View {
         return String(format: "%d:%02d", t / 60, t % 60)
     }
 
+    private func vertical(_ np: NowPlayingInfo) -> some View {
+        VStack(spacing: 8) {
+            art(40, radius: 9)
+            stateIcon(np)
+        }
+    }
+
+    private func shortBar(_ np: NowPlayingInfo) -> some View {
+        HStack(spacing: 8) {
+            art(30, radius: 7)
+            Text(np.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, -8)
+    }
+
     private func bar(_ np: NowPlayingInfo) -> some View {
         HStack(spacing: 10) {
             art(32, radius: 7)
@@ -110,8 +128,9 @@ struct NowPlayingWidget: View {
     }
 
     private func card(_ np: NowPlayingInfo) -> some View {
-        HStack(spacing: 14) {
-            art(widget.size == .wide ? 136 : 128, radius: 14)
+        let large = widget.size == .large
+        return HStack(spacing: 14) {
+            art(large ? 136 : 128, radius: 14)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(np.player.uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(Color.tertiaryText)
@@ -119,9 +138,9 @@ struct NowPlayingWidget: View {
                     stateIcon(np)
                 }
                 Spacer(minLength: 0)
-                Text(np.title).font(.system(size: widget.size == .wide ? 19 : 16, weight: .bold)).lineLimit(2)
+                Text(np.title).font(.system(size: large ? 19 : 16, weight: .bold)).lineLimit(2)
                 Text(np.artist).font(.system(size: 13, weight: .medium)).foregroundStyle(Color.secondaryText).lineLimit(1)
-                if widget.size == .wide {
+                if large {
                     Text(np.album).font(.system(size: 12)).foregroundStyle(Color.tertiaryText).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -140,14 +159,20 @@ struct WeatherWidget: View {
 
     var body: some View {
         if let w = hub.weather {
-            switch widget.size {
-            case .mini: mini(w)
-            case .small: small(w)
-            case .medium: medium(w)
-            default: wide(w)
+            if widget.isVertical {
+                VStack(spacing: 4) { icon(w.code, w.isDay, size: 22); Text(deg(w.temp)).font(.rounded(17)) }
+            } else {
+                switch widget.size {
+                case .mini: mini(w)
+                case .bar, .longBar: bar(w)
+                case .small: small(w)
+                case .medium: medium(w)
+                default: wide(w)
+                }
             }
         } else {
-            Placeholder(symbol: "cloud.sun", text: store.config.location == nil ? "Set a location in Settings" : (hub.weatherError ?? "Loading…"))
+            Placeholder(symbol: "cloud.sun", text: store.config.location == nil ? "Set a location in Settings" : (hub.weatherError ?? "Loading…"),
+                        compact: widget.size.isBar || widget.size == .mini)
         }
     }
 
@@ -162,6 +187,15 @@ struct WeatherWidget: View {
             icon(w.code, w.isDay, size: 22)
             Text(deg(w.temp)).font(.rounded(18))
         }
+    }
+
+    private func bar(_ w: WeatherData) -> some View {
+        HStack(spacing: 7) {
+            icon(w.code, w.isDay, size: 17)
+            Text(deg(w.temp)).font(.rounded(18))
+            Text("\(deg(w.high)) / \(deg(w.low))").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.secondaryText)
+        }
+        .lineLimit(1)
     }
 
     private func header(_ w: WeatherData, big: CGFloat) -> some View {
@@ -265,6 +299,7 @@ struct RainBarWidget: View {
         let peak: Double
         let hasRain: Bool
         let summary: String
+        let short: String
         let detail: String
         let unit: String
     }
@@ -279,22 +314,24 @@ struct RainBarWidget: View {
         let wet = rates.map { $0.1 >= threshold }
         let fmt: (Double) -> String = { v in v.formatted(.number.precision(.fractionLength(celsius ? 1 : 2))) }
         guard let first = wet.firstIndex(of: true) else {
-            return Analysis(rates: rates, peak: peak, hasRain: false, summary: "No rain next \(hours) h", detail: "", unit: unit)
+            return Analysis(rates: rates, peak: peak, hasRain: false, summary: "No rain next \(hours) h", short: "Dry \(hours) h", detail: "", unit: unit)
         }
         let start = rates[first].0
-        let summary: String
+        let summary: String, short: String
         if first == 0 {
+            short = "Rain now"
             if let dry = wet.dropFirst().firstIndex(of: false) {
                 summary = "Rain now · stops ~\(Fmt.time(rates[dry].0))"
             } else {
                 summary = "Rain for the next \(hours) h"
             }
         } else {
+            short = "Rain \(Fmt.time(start))"
             summary = "Rain from \(Fmt.time(start)) · \(Fmt.relative(start.timeIntervalSince(now)))"
         }
         let prob = Int(w.probability(at: start))
         let detail = "Up to \(fmt(peak)) \(unit)" + (prob > 0 ? " · \(prob)% chance" : "")
-        return Analysis(rates: rates, peak: peak, hasRain: true, summary: summary, detail: detail, unit: unit)
+        return Analysis(rates: rates, peak: peak, hasRain: true, summary: summary, short: short, detail: detail, unit: unit)
     }
 
     private static func color(_ rate: Double, _ celsius: Bool) -> Color {
@@ -304,14 +341,31 @@ struct RainBarWidget: View {
         return Color(red: 0.55, green: 0.82, blue: 1)
     }
 
+    private var scale: Double { store.config.celsius ? 2 : 0.08 }
+
     var body: some View {
         let hours = widget.options.hours ?? 6
         if let w = hub.weather {
             TimelineView(.everyMinute) { _ in
                 let a = Self.analyse(w, hours: hours, celsius: store.config.celsius)
-                if widget.size == .miniBar {
+                let icon = Image(systemName: a.hasRain ? "cloud.rain.fill" : "cloud.fill").symbolRenderingMode(.multicolor)
+                if widget.isVertical {
+                    VStack(spacing: 6) {
+                        icon.font(.system(size: 15))
+                        Text("Now").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.tertiaryText)
+                        verticalBars(a)
+                        Text(a.rates.last.map { Fmt.time($0.0.addingTimeInterval(15 * 60)) } ?? "")
+                            .font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.tertiaryText).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                } else if widget.size == .bar {
+                    HStack(spacing: 7) {
+                        icon.font(.system(size: 15))
+                        Text(a.short).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
+                        if a.hasRain { bars(a).frame(height: 20) } else { Spacer(minLength: 0) }
+                    }
+                } else if widget.size == .longBar {
                     HStack(spacing: 10) {
-                        Image(systemName: a.hasRain ? "cloud.rain.fill" : "cloud.fill").symbolRenderingMode(.multicolor).font(.system(size: 16))
+                        icon.font(.system(size: 16))
                         Text(a.summary).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
                         if a.hasRain { bars(a).frame(width: 80, height: 22) }
@@ -319,7 +373,7 @@ struct RainBarWidget: View {
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
-                            Image(systemName: a.hasRain ? "cloud.rain.fill" : "cloud.fill").symbolRenderingMode(.multicolor)
+                            icon
                             Text(a.summary).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                         }
                         Text(a.hasRain ? a.detail : "Next \(hours) hours").font(.system(size: 12)).foregroundStyle(Color.secondaryText)
@@ -329,12 +383,13 @@ struct RainBarWidget: View {
                 }
             }
         } else {
-            Placeholder(symbol: "cloud.rain", text: store.config.location == nil ? "Set a location" : (hub.weatherError ?? "Loading…"))
+            Placeholder(symbol: "cloud.rain", text: widget.isVertical ? "" : store.config.location == nil ? "Set a location" : (hub.weatherError ?? "Loading…"),
+                        compact: widget.size.isBar)
         }
     }
 
     private func bars(_ a: Analysis) -> some View {
-        let scale = max(a.peak, store.config.celsius ? 2 : 0.08)
+        let scale = max(a.peak, self.scale)
         return GeometryReader { geo in
             HStack(alignment: .bottom, spacing: max(1, geo.size.width / CGFloat(max(a.rates.count, 1)) * 0.25)) {
                 ForEach(Array(a.rates.enumerated()), id: \.offset) { _, r in
@@ -345,6 +400,22 @@ struct RainBarWidget: View {
                 }
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    /// Time runs downwards from now; each slot's bar grows to the right with its intensity.
+    private func verticalBars(_ a: Analysis) -> some View {
+        let scale = max(a.peak, self.scale)
+        return GeometryReader { geo in
+            VStack(alignment: .leading, spacing: max(0.5, geo.size.height / CGFloat(max(a.rates.count, 1)) * 0.25)) {
+                ForEach(Array(a.rates.enumerated()), id: \.offset) { _, r in
+                    let w = r.1 <= 0 ? 2 : max(3, geo.size.width * CGFloat(min(1, sqrt(r.1 / scale))))
+                    Capsule().fill(r.1 <= 0 ? Color.white.opacity(0.15) : Self.color(r.1, store.config.celsius))
+                        .frame(width: w)
+                        .frame(maxHeight: .infinity)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

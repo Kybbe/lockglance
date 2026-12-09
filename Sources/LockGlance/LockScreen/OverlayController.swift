@@ -141,7 +141,7 @@ struct LayoutCanvas: View {
         ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(widgets) { w in
-                let size = w.size.points
+                let size = w.frameSize
                 let origin = LayoutCanvas.origin(of: w, in: screenSize)
                 WidgetHost(widget: w, context: context)
                     .frame(width: size.width, height: size.height)
@@ -154,7 +154,7 @@ struct LayoutCanvas: View {
     }
 
     static func origin(of w: WidgetInstance, in screen: CGSize) -> CGPoint {
-        let s = w.size.points
+        let s = w.frameSize
         return CGPoint(x: min(max(0, w.x * screen.width), max(0, screen.width - s.width)),
                        y: min(max(0, w.y * screen.height), max(0, screen.height - s.height)))
     }

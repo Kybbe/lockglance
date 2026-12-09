@@ -21,9 +21,9 @@ struct Place: Codable, Hashable, Identifiable {
 }
 
 enum GlassStyle: String, Codable, CaseIterable, Identifiable {
-    case frosted, clear, tinted
+    case frosted, clear, tinted, none
     var id: String { rawValue }
-    var label: String { rawValue.capitalized }
+    var label: String { self == .none ? "No background" : rawValue.capitalized }
 }
 
 enum DisplayMode: String, Codable, CaseIterable, Identifiable {
@@ -58,12 +58,12 @@ struct AppConfig: Codable {
     init() {}
 
     static let defaultWidgets: [WidgetInstance] = [
-        { var w = WidgetInstance.new(.nextEvent, x: 0.04, y: 0.08) ; w.size = .miniBar; return w }(),
+        WidgetInstance.new(.nextEvent, x: 0.04, y: 0.08),
         { var w = WidgetInstance.new(.weather, x: 0.04, y: 0.15); w.size = .medium; return w }(),
-        { var w = WidgetInstance.new(.nowPlaying, x: 0.04, y: 0.40); w.size = .medium; return w }(),
-        { var w = WidgetInstance.new(.agents, x: 0.74, y: 0.15); w.size = .medium; return w }(),
-        WidgetInstance.new(.claudeUsage, x: 0.74, y: 0.40),
-        WidgetInstance.new(.dayBar, x: 0.92, y: 0.50),
+        WidgetInstance.new(.nowPlaying, x: 0.04, y: 0.36),
+        WidgetInstance.new(.agents, x: 0.74, y: 0.08),
+        WidgetInstance.new(.claudeUsage, x: 0.74, y: 0.15),
+        WidgetInstance.new(.dayBar, x: 0.04, y: 0.57),
     ]
 
     // Missing keys fall back to defaults, and widgets that no longer decode are dropped, so an

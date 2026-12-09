@@ -17,11 +17,14 @@ enum RenderSheet {
         var widgets: [WidgetInstance] = []
         for kind in WidgetKind.allCases {
             for size in kind.sizes {
-                for style in kind.styles.isEmpty ? [""] : kind.styles.map(\.id) {
-                    var w = WidgetInstance.new(kind)
-                    w.size = size
-                    if !style.isEmpty { w.options.style = style }
-                    widgets.append(w)
+                for vertical in size.isBar ? [false, true] : [false] {
+                    for style in kind.styles.isEmpty ? [""] : kind.styles.map(\.id) {
+                        var w = WidgetInstance.new(kind)
+                        w.size = size
+                        w.options.vertical = vertical
+                        if !style.isEmpty { w.options.style = style }
+                        widgets.append(w)
+                    }
                 }
             }
         }
@@ -51,7 +54,7 @@ enum RenderSheet {
                         Text(kind.title).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 90, alignment: .leading)
                         ForEach(rows[kind] ?? []) { w in
                             WidgetHost(widget: w, context: .editor)
-                                .frame(width: w.size.points.width, height: w.size.points.height)
+                                .frame(width: w.frameSize.width, height: w.frameSize.height)
                         }
                     }
                 }
