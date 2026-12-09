@@ -30,9 +30,10 @@ struct AnalogFace: View {
             let h = Double((comps.hour ?? 0) % 12) + m / 60
             func hand(_ fraction: Double, _ length: CGFloat, _ width: CGFloat, _ color: Color) {
                 let a = fraction * 2 * .pi
+                let sa = CGFloat(Foundation.sin(a)), ca = CGFloat(Foundation.cos(a))
                 var p = Path()
-                p.move(to: CGPoint(x: c.x - r * 0.08 * sin(a), y: c.y + r * 0.08 * cos(a)))
-                p.addLine(to: CGPoint(x: c.x + length * sin(a), y: c.y - length * cos(a)))
+                p.move(to: CGPoint(x: c.x - r * 0.08 * sa, y: c.y + r * 0.08 * ca))
+                p.addLine(to: CGPoint(x: c.x + length * sa, y: c.y - length * ca))
                 ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
             }
             hand(h / 12, r * 0.5, max(2, r * 0.07), .white)

@@ -22,6 +22,7 @@ final class DataHub: ObservableObject {
     @Published var agentsDirFound = false
     @Published var usage: ClaudeUsage?
     @Published var usageError: String?
+    @Published var usageProblem: ClaudeUsageService.LoginProblem?
 
     let calendar = CalendarSource()
     private let sampler = SystemSampler()
@@ -235,8 +236,10 @@ final class DataHub: ObservableObject {
         do {
             usage = try await ClaudeUsageService.fetch()
             usageError = nil
+            usageProblem = nil
         } catch {
             usageError = error.localizedDescription
+            usageProblem = error as? ClaudeUsageService.LoginProblem
         }
     }
 }

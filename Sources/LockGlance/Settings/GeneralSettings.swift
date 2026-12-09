@@ -105,6 +105,15 @@ struct GeneralSettings: View {
                 Toggle("Claude usage limits", isOn: $store.config.claudeUsage)
                 if store.config.claudeUsage {
                     LabeledContent("Usage", value: hub.usage.map { "5h \(Int($0.fiveHour?.percent ?? 0))% · week \(Int($0.sevenDay?.percent ?? 0))%" } ?? (hub.usageError ?? "Not loaded yet"))
+                    if let problem = hub.usageProblem {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(problem.advice).font(.caption).foregroundStyle(.secondary)
+                            if problem == .cliMissing {
+                                Link("Install Claude Code…", destination: ClaudeUsageService.LoginProblem.installURL)
+                            }
+                            Button("Check again") { Task { await hub.refreshUsage() } }
+                        }
+                    }
                 }
             } header: {
                 Text("Coding agents")

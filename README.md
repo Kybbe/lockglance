@@ -57,7 +57,7 @@ The first launch opens Settings. Then:
 - Network requests, all HTTPS through one ephemeral session (no cookies or cache on disk), and only for widgets you've added:
   - `api.open-meteo.com` / `geocoding-api.open-meteo.com`: your chosen city's coordinates (weather, rain, city search). Location Services aren't used.
   - `query1.finance.yahoo.com`: your ticker symbols. This endpoint is unofficial and may change.
-  - `api.anthropic.com/api/oauth/usage`: Claude usage, with the Claude Code login read from your keychain via `/usr/bin/security`. The token is never stored or logged. Also an undocumented endpoint.
+  - `api.anthropic.com/api/oauth/usage`: Claude usage, with the Claude Code login read from your keychain via `/usr/bin/security`. The token is never stored or logged. Also an undocumented endpoint. This needs the `claude` command-line tool, signed in with `/login`; the Claude desktop app's own login can't be used. If it's missing, Settings says so and links to the installer.
   - Spotify's artwork CDN (`i.scdn.co`) for the current cover, if you use Spotify.
 - Calendar, Photos, Music and Spotify are read locally and only shown, never sent anywhere.
 - Settings live in `~/Library/Application Support/LockGlance/config.json`, readable only by you (0600).

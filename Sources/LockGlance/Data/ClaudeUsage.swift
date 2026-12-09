@@ -40,12 +40,51 @@ enum ClaudeUsageService {
 
     /// Uses /usr/bin/security, which Claude Code's keychain item already allows, so there's no prompt.
     private static func accessToken() async throws -> String {
-        let out = try await Shell.run("/usr/bin/security", ["find-generic-password", "-s", keychainService, "-w"], timeout: 10)
+        let out: Data
+        do {
+            out = try await Shell.run("/usr/bin/security", ["find-generic-password", "-s", keychainService, "-w"], timeout: 10)
+        } catch let e as ShellError where e.status == 44 {   // errSecItemNotFound: no Claude Code login
+            throw cliInstalled ? LoginProblem.notLoggedIn : LoginProblem.cliMissing
+        }
         guard let json = try? JSONSerialization.jsonObject(with: out) as? [String: Any],
               let token = (json["claudeAiOauth"] as? [String: Any])?["accessToken"] as? String
-        else { throw AppError(message: "No Claude Code login found") }
+        else { throw LoginProblem.notLoggedIn }
         return token
     }
+
+    /// Why there's no token to use. The widget shows the short text; Settings adds what to do about it.
+    enum LoginProblem: LocalizedError {
+        case cliMissing, notLoggedIn
+        static let installURL = URL(string: "https://claude.com/claude-code")!
+        var errorDescription: String? {
+            switch self {
+            case .cliMissing: "Claude Code isn't installed"
+            case .notLoggedIn: "Not logged in to Claude Code"
+            }
+        }
+        var advice: String {
+            switch self {
+            case .cliMissing: "Usage is read from the login of the claude command-line tool, which isn't on this Mac. Install it, then run claude in Terminal and sign in with /login. (The Claude desktop app keeps its own login, which LockGlance can't read.)"
+            case .notLoggedIn: "Run claude in Terminal and sign in with /login."
+            }
+        }
+    }
+
+    /// Apps started from Finder don't get the shell's PATH, so look in the places the installers use too.
+    static var cliInstalled: Bool {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let known = ["\(home)/.local/bin", "\(home)/.claude/local", "/opt/homebrew/bin", "/usr/local/bin",
+                     "\(home)/.npm-global/bin", "\(home)/.bun/bin", "\(home)/.volta/bin"]
+        let path = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
+        return (known + path).contains { FileManager.default.isExecutableFile(atPath: "\($0)/claude") }
+    }
+}
+
+/// A program that ran but exited with a non-zero status.
+struct ShellError: LocalizedError {
+    let program: String
+    let status: Int32
+    var errorDescription: String? { "\(program) failed (\(status))" }
 }
 
 enum Shell {
@@ -82,7 +121,7 @@ enum Shell {
             group.notify(queue: .global()) {
                 lock.lock(); let data = output; lock.unlock()
                 if p.terminationStatus == 0 { finish(.success(data)) }
-                else { finish(.failure(AppError(message: "\((path as NSString).lastPathComponent) failed"))) }
+                else { finish(.failure(ShellError(program: (path as NSString).lastPathComponent, status: p.terminationStatus))) }
             }
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
                 if p.isRunning { p.terminate(); finish(.failure(AppError(message: "Timed out"))) }
