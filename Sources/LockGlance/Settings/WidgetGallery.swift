@@ -49,36 +49,57 @@ struct WidgetGallery: View {
                 ForEach(ShapeFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden()
+            .frame(maxWidth: .infinity)
 
             switch shape {
             case .all:
-                Text("Each widget in its default size. Click to add, or drag onto the layout.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                hint("Each widget in its default size. Click to add, or drag onto the layout.")
             case .tiles:
-                sizePicker("Size", selection: $tileSize, options: Self.tileSizes)
+                chips(selection: $tileSize, options: Self.tileSizes)
+                hint(tileSize.map { "\($0.label). Click it again for every size." } ?? "Pick a size, or see each widget's first tile size.")
             case .bars:
-                sizePicker("Length", selection: $barLength, options: Self.barLengths)
-                HStack {
-                    Text("Direction").font(.caption).foregroundStyle(.secondary).frame(width: 52, alignment: .leading)
-                    Picker("", selection: $vertical) {
-                        Image(systemName: "arrow.left.and.right").help("Horizontal").tag(false)
-                        Image(systemName: "arrow.up.and.down").help("Vertical").tag(true)
+                HStack(spacing: 4) {
+                    ForEach(Self.barLengths, id: \.0) { size, label in
+                        chip(label, selected: barLength == size, help: size.label) { barLength = barLength == size ? nil : size }
                     }
-                    .pickerStyle(.segmented).labelsHidden()
+                    Divider().frame(height: 16).padding(.horizontal, 4)
+                    chip(systemImage: "arrow.left.and.right", selected: !vertical, help: "Horizontal") { vertical = false }
+                    chip(systemImage: "arrow.up.and.down", selected: vertical, help: "Vertical") { vertical = true }
+                }
+                hint(barLength.map { "\($0.label), \(vertical ? "vertical" : "horizontal")." } ?? "Pick a length, or see each widget's first bar size.")
+            }
+        }
+    }
+
+    private func hint(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// One row of size chips; clicking the selected one again clears it (any size).
+    private func chips(selection: Binding<WidgetSize?>, options: [(WidgetSize, String)]) -> some View {
+        HStack(spacing: 4) {
+            ForEach(options, id: \.0) { size, label in
+                chip(label, selected: selection.wrappedValue == size, help: size.label) {
+                    selection.wrappedValue = selection.wrappedValue == size ? nil : size
                 }
             }
         }
     }
 
-    private func sizePicker(_ title: String, selection: Binding<WidgetSize?>, options: [(WidgetSize, String)]) -> some View {
-        HStack {
-            Text(title).font(.caption).foregroundStyle(.secondary).frame(width: 52, alignment: .leading)
-            Picker("", selection: selection) {
-                Text("Any").tag(WidgetSize?.none)
-                ForEach(options, id: \.0) { size, label in Text(label).help(size.label).tag(WidgetSize?.some(size)) }
+    private func chip(_ title: String? = nil, systemImage: String? = nil, selected: Bool, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Group {
+                if let systemImage { Image(systemName: systemImage) } else { Text(title ?? "") }
             }
-            .pickerStyle(.segmented).labelsHidden()
+            .font(.callout.weight(selected ? .semibold : .regular))
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .frame(maxWidth: .infinity, minHeight: 24)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(selected ? Color.accentColor : Color.primary.opacity(0.08)))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .help(help)
     }
 
     // MARK: Items

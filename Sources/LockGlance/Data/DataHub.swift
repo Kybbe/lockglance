@@ -92,8 +92,11 @@ final class DataHub: ObservableObject {
                 if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             }
             while !Task.isCancelled {
-                lastRun[key] = (Date(), signature)
+                let started = Date()
                 await body()
+                // A run cut short by a restart doesn't count, so the next start fetches again right away.
+                guard !Task.isCancelled else { break }
+                lastRun[key] = (started, signature)
                 try? await Task.sleep(for: .seconds(seconds))
             }
         })
@@ -146,6 +149,7 @@ final class DataHub: ObservableObject {
             weather = try await WeatherService.fetch(place, celsius: config.celsius)
             weatherError = nil
         } catch {
+            if Self.isCancellation(error) { return }
             weatherError = error.localizedDescription
         }
     }
@@ -232,12 +236,18 @@ final class DataHub: ObservableObject {
         if list != agents { agents = list }
     }
 
+    /// A request stopped because its loop was restarted: not worth showing, the next run fetches again.
+    private static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled || Task.isCancelled
+    }
+
     func refreshUsage() async {
         do {
             usage = try await ClaudeUsageService.fetch()
             usageError = nil
             usageProblem = nil
         } catch {
+            if Self.isCancellation(error) { return }
             usageError = error.localizedDescription
             usageProblem = error as? ClaudeUsageService.LoginProblem
         }

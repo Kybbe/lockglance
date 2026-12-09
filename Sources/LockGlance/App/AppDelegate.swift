@@ -55,8 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Dock and menu bar
 
     private func applyPresence(_ cfg: AppConfig) {
-        // Never leave the app unreachable: with neither, the Dock icon comes back.
-        let dock = cfg.showInDock || !cfg.showMenuBarIcon
+        // Both can be off: opening the app again (Applications, Spotlight) still shows Settings.
+        let dock = cfg.showInDock
         let wanted: NSApplication.ActivationPolicy = dock ? .regular : .accessory
         if NSApp.activationPolicy() != wanted {
             NSApp.setActivationPolicy(wanted)
