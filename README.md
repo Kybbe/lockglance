@@ -1,0 +1,100 @@
+# LockGlance
+
+Widgets on the macOS lock screen. Set them up once in a layout editor, close the window, and they appear whenever you lock the Mac and disappear when you unlock.
+
+LockGlance is a small menu bar app (no Dock icon) written in Swift and SwiftUI. It builds with the Xcode Command Line Tools; full Xcode isn't needed.
+
+## Widgets
+
+| Widget | Sizes | Data |
+|---|---|---|
+| Clock | Small, Medium, Bar | Digital or analogue, optional seconds |
+| World Clocks | Small, Medium, Wide, Bar | Any cities (list or dials), with day and hour offset |
+| Calendar | Small, Medium, Large | Date, Agenda or Month style. Titles can be hidden ("Busy") |
+| Next Event | Bar, Small | **Only the time** of your next event ("Next 14:30 · in 40 min"), never the title |
+| Photos | Small – Large, Tall, Wide | Apple Photos Favourites, an album, or a folder. Rotates |
+| Now Playing | Bar, Small, Medium, Wide | Music and Spotify, with artwork and progress |
+| Weather | Mini, Small, Medium, Wide | Current conditions, hourly, 5-day |
+| Rain | Bar, Medium, Wide | 15-minute precipitation bars: when it starts, how heavy (mm/h), chance |
+| Day Bar | Vertical, Tall | Today's daylight as a vertical sky-coloured bar with sunrise, sunset and *now* |
+| Battery | Mini, Small, Bar | This Mac's charge and time left |
+| System | Small, Medium | CPU (with history), memory, disk, network, uptime |
+| Devices | Small, Medium, Bar | Bluetooth keyboard, mouse, trackpad, AirPods (L/R/case) |
+| Ticker Bar | Bar, Wide | Your symbols' prices and change, scrolling if they don't fit |
+| Stocks | Small, Medium, Large | One symbol's chart (today, 5 days, month, year) or a watchlist |
+| Agent Status | Bar, Small, Medium | Claude Code / OpenCode chats: working, needs you, done, failed. Status only |
+| Claude Usage | Bar, Small, Medium | Your Claude 5-hour and weekly limits, with reset times |
+
+Several widgets can hide themselves when they have nothing to show (no next event, nothing playing, no rain coming, no agents running).
+
+## Install
+
+```sh
+./scripts/create-signing-cert.sh   # once: a local signing identity, so macOS remembers permissions across rebuilds
+./scripts/build-app.sh --install   # builds, copies to ~/Applications and launches
+```
+
+The first launch opens Settings. Then:
+
+1. **General → Location**: search for your city (needed for weather, rain and the day bar).
+2. **General → Calendars / Music, Spotify and Photos**: allow access for the widgets you want. macOS can't show these prompts while the Mac is locked, so do it here.
+3. **Add Widget**, drag the widgets where you want them, and pick sizes and styles on the right. The dashed areas are where macOS draws its own clock and login.
+4. **Preview** shows the layout over your wallpaper. Lock with ⌃⌘Q (or *Lock Screen Now* in the menu) to see the real thing.
+5. Menu bar icon → **Launch at Login**.
+
+## How it works
+
+- macOS has no public API for lock-screen widgets. Like the other apps that do this, LockGlance uses **SkyLight**, the private framework of the window server: it creates a space at the level macOS uses for notifications on the lock screen and moves its windows into it (`Sources/LockGlance/LockScreen/SkyLight.swift`, ~70 lines, based on the MIT-licensed [SkyLightWindow](https://github.com/Lakr233/SkyLightWindow)).
+- Those windows **ignore the mouse and never take the keyboard**. Unlocking with your password or Touch ID stays entirely with macOS; nothing in LockGlance can see or touch it.
+- It listens for the system's `com.apple.screenIsLocked` / `screenIsUnlocked` notifications. Data is only fetched while widgets are visible (locked, preview, or the Settings window open), and everything pauses when the display sleeps.
+- Because SkyLight is private, a macOS update can break it. Every symbol is looked up at runtime; if one is missing, LockGlance says so in its menu instead of crashing. It can't be on the Mac App Store, since the sandbox doesn't allow this.
+
+## Privacy and security
+
+- **No open ports, no accounts, no analytics, no auto-update.** Nothing listens for connections.
+- Network requests, all HTTPS through one ephemeral session (no cookies or cache on disk), and only for widgets you've added:
+  - `api.open-meteo.com` / `geocoding-api.open-meteo.com`: your chosen city's coordinates (weather, rain, city search). Location Services aren't used.
+  - `query1.finance.yahoo.com`: your ticker symbols. This endpoint is unofficial and may change.
+  - `api.anthropic.com/api/oauth/usage`: Claude usage, with the Claude Code login read from your keychain via `/usr/bin/security`. The token is never stored or logged. Also an undocumented endpoint.
+  - Spotify's artwork CDN (`i.scdn.co`) for the current cover, if you use Spotify.
+- Calendar, Photos, Music and Spotify are read locally and only shown, never sent anywhere.
+- Settings live in `~/Library/Application Support/LockGlance/config.json`, readable only by you (0600).
+- Agent status shows **only states**, never titles, folders, prompts or links.
+- Hardened runtime, with only three entitlements: Apple Events (Music/Spotify), Calendars and Photos.
+
+## Agent status
+
+LockGlance reads the session files that the claude-cues hooks (Claude Code) and its OpenCode plugin write, one JSON file per chat in `~/.claude/cues/sessions/` (the folder can be changed in Settings):
+
+```json
+{ "state": "working", "agent": "opencode", "start": 1796827438, "updated": 1796827438, "pid": 11098, "subagents": 0 }
+```
+
+`state` is `working`, `asking`, `done` or `failed`. A file that disappears means the chat was stopped or closed. Fields like `project` are deliberately ignored.
+
+When the Mac locks, the chats that are working or waiting are noted. While locked, those and any that start later stay on the widget, so a chat that finishes shows ✓ (or ✗) instead of vanishing. Chats that had already finished before you locked aren't shown. If an agent's process dies without saying so, the chat is shown as stopped.
+
+Any tool can feed the widget by writing files in that format, so it isn't tied to claude-cues.
+
+Note: if the Mac goes to sleep while locked, the agents pause too. Keep it awake while agents run (for example with `caffeinate`).
+
+## Sharing with someone
+
+- **From source** (recommended, since they can read it first): send the repo; they run the two scripts above.
+- **As an app**: `./scripts/build-app.sh --zip` makes `build/LockGlance.zip`. It's signed with your local certificate, not notarized, so they'll need to right-click → **Open** the first time (or allow it in System Settings → Privacy & Security).
+
+Agent status and Claude usage show "not set up" on a Mac without the cues files or a Claude Code login; everything else works on its own.
+
+## Troubleshooting
+
+```sh
+~/Applications/LockGlance.app/Contents/MacOS/LockGlance --check
+```
+
+runs every data source once and prints what it got (no tokens or event titles). If widgets don't appear when locked, check that LockGlance is running (menu bar icon), *Show Widgets When Locked* is on, and the first line says SkyLight is available.
+
+`--render out.png` draws every widget in every size into one image with live data, which is useful when working on layouts.
+
+## Requirements
+
+macOS 15 or later (built and tested on macOS 27), Swift 6 (Command Line Tools are enough).
