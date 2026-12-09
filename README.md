@@ -33,7 +33,7 @@ Several widgets can hide themselves when they have nothing to show (no next even
 
 ```sh
 ./scripts/create-signing-cert.sh   # once: a local signing identity, so macOS remembers permissions across rebuilds
-./scripts/build-app.sh --install   # builds, copies to ~/Applications and launches
+./scripts/build-app.sh --install   # builds, copies to /Applications (or ~/Applications) and launches
 ```
 
 The first launch opens Settings. Then:
@@ -42,7 +42,7 @@ The first launch opens Settings. Then:
 2. **General → Calendars / Music, Spotify and Photos**: allow access for the widgets you want. macOS can't show these prompts while the Mac is locked, so do it here.
 3. **Add Widget**, drag the widgets where you want them, and pick sizes and styles on the right. The dashed areas are where macOS draws its own clock and login.
 4. **Preview** shows the layout over your wallpaper. Lock with ⌃⌘Q (or *Lock Screen Now* in the menu) to see the real thing.
-5. Menu bar icon → **Launch at Login**.
+5. Menu bar icon → **Launch at Login**. Under General you can also show LockGlance in the Dock and hide the menu bar icon; opening the app again always brings up Settings.
 
 ## How it works
 
@@ -90,7 +90,7 @@ Agent status and Claude usage show "not set up" on a Mac without the cues files 
 ## Troubleshooting
 
 ```sh
-~/Applications/LockGlance.app/Contents/MacOS/LockGlance --check
+/Applications/LockGlance.app/Contents/MacOS/LockGlance --check
 ```
 
 runs every data source once and prints what it got (no tokens or event titles). If widgets don't appear when locked, check that LockGlance is running (menu bar icon), *Show Widgets When Locked* is on, and the first line says SkyLight is available.

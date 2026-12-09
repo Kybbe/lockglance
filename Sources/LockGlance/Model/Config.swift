@@ -54,6 +54,8 @@ struct AppConfig: Codable {
     var agentsDir = "~/.claude/cues/sessions"
     /// nil means every calendar.
     var calendarIDs: [String]?
+    var showInDock = false
+    var showMenuBarIcon = true
 
     init() {}
 
@@ -85,6 +87,8 @@ struct AppConfig: Codable {
         claudeUsage = (try? c.decodeIfPresent(Bool.self, forKey: .claudeUsage)) ?? d.claudeUsage
         agentsDir = (try? c.decodeIfPresent(String.self, forKey: .agentsDir)) ?? d.agentsDir
         calendarIDs = try? c.decodeIfPresent([String].self, forKey: .calendarIDs)
+        showInDock = (try? c.decodeIfPresent(Bool.self, forKey: .showInDock)) ?? d.showInDock
+        showMenuBarIcon = (try? c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon)) ?? d.showMenuBarIcon
     }
 }
 

@@ -33,15 +33,29 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/LockGlance"
 sed -e "s|__BUNDLE_ID__|$BUNDLE_ID|g" -e "s|__VERSION__|$VERSION|g" Resources/Info.plist > "$APP/Contents/Info.plist"
 
+# The icon is drawn by the app itself (Sources/LockGlance/App/AppIcon.swift).
+ICONSET="$(mktemp -d)/AppIcon.iconset"
+"$BIN" --icon "$ICONSET"
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+rm -rf "$(dirname "$ICONSET")"
+
 codesign --force --sign "$SIGN_IDENTITY" --options runtime \
     --entitlements Resources/LockGlance.entitlements "$APP" >/dev/null
 echo "Built $APP ($VERSION)"
 
 case "${1:-}" in
     --install)
-        DEST="$HOME/Applications/$APP_NAME.app"
+        # /Applications when it's writable (admin accounts), else ~/Applications.
+        DIR="/Applications"
+        [[ -w "$DIR" ]] || DIR="$HOME/Applications"
+        DEST="$DIR/$APP_NAME.app"
         pkill -f "$APP_NAME.app/Contents/MacOS/LockGlance" 2>/dev/null || true
-        mkdir -p "$HOME/Applications"
+        sleep 0.5
+        # An earlier build installed in the other folder would also be registered with Launch Services.
+        for OLD in "/Applications/$APP_NAME.app" "$HOME/Applications/$APP_NAME.app"; do
+            [[ "$OLD" != "$DEST" && -d "$OLD" ]] && rm -rf "$OLD" && echo "Removed old copy at $OLD"
+        done
+        mkdir -p "$DIR"
         rm -rf "$DEST"
         cp -R "$APP" "$DEST"
         open "$DEST"

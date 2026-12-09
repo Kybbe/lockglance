@@ -113,6 +113,15 @@ struct GeneralSettings: View {
             }
 
             Section {
+                Toggle("Show in Dock", isOn: $store.config.showInDock)
+                Toggle("Show menu bar icon", isOn: $store.config.showMenuBarIcon)
+                if !store.config.showMenuBarIcon && !store.config.showInDock {
+                    Text("With both off, LockGlance stays in the Dock so you can still reach it.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if !store.config.showMenuBarIcon {
+                    Text("Open LockGlance again (Dock, Finder or Spotlight) to get back to Settings.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Toggle("Launch at login", isOn: $loginEnabled)
                     .onChange(of: loginEnabled) { _, on in
                         do {

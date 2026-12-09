@@ -1,21 +1,27 @@
 import AppKit
 import SwiftUI
 import ServiceManagement
+import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private var statusItem: NSStatusItem!
+    private var statusItem: NSStatusItem?
     private let monitor = LockMonitor()
     private var settingsWindow: NSWindow?
+    private var appearanceSub: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let img = NSImage(systemSymbolName: "lock.rectangle.stack", accessibilityDescription: "LockGlance")
-        img?.isTemplate = true
-        statusItem.button?.image = img
-        let menu = NSMenu()
-        menu.delegate = self
-        statusItem.menu = menu
+        NSApp.applicationIconImage = AppIcon.image(size: 512)
+        NSApp.mainMenu = makeMainMenu()
+        applyPresence(ConfigStore.shared.config)
+        appearanceSub = ConfigStore.shared.$config
+            .map { ($0.showInDock, $0.showMenuBarIcon) }
+            .removeDuplicates { $0 == $1 }
+            .dropFirst()
+            .sink { [weak self] _ in
+                // $config publishes before the value is stored; apply on the next turn.
+                DispatchQueue.main.async { self?.applyPresence(ConfigStore.shared.config) }
+            }
 
         monitor.onLock = { OverlayController.shared.showOnLockScreen() }
         monitor.onUnlock = { OverlayController.shared.hideLockScreen() }
@@ -39,6 +45,78 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ConfigStore.shared.save()
     }
 
+    /// Opening the app again (Dock, Finder, Spotlight) shows Settings, so it's reachable even with the
+    /// menu bar icon hidden.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    // MARK: Dock and menu bar
+
+    private func applyPresence(_ cfg: AppConfig) {
+        // Never leave the app unreachable: with neither, the Dock icon comes back.
+        let dock = cfg.showInDock || !cfg.showMenuBarIcon
+        let wanted: NSApplication.ActivationPolicy = dock ? .regular : .accessory
+        if NSApp.activationPolicy() != wanted {
+            NSApp.setActivationPolicy(wanted)
+            if dock { NSApp.applicationIconImage = AppIcon.image(size: 512) }
+            // Leaving the Dock hides the app's windows; bring Settings back if it was open.
+            if !dock, settingsWindow?.isVisible == true {
+                DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true); self.settingsWindow?.makeKeyAndOrderFront(nil) }
+            }
+        }
+        if cfg.showMenuBarIcon, statusItem == nil {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+            let img = NSImage(systemSymbolName: "lock.rectangle.stack", accessibilityDescription: "LockGlance")
+            img?.isTemplate = true
+            item.button?.image = img
+            let menu = NSMenu()
+            menu.delegate = self
+            item.menu = menu
+            statusItem = item
+        } else if !cfg.showMenuBarIcon, let item = statusItem {
+            NSStatusBar.system.removeStatusItem(item)
+            statusItem = nil
+        }
+    }
+
+    /// The app menu shown in the menu bar while LockGlance is a Dock app.
+    private func makeMainMenu() -> NSMenu {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu(title: "LockGlance")
+        appMenu.addItem(item("Settings…", #selector(openSettingsAction), key: ","))
+        appMenu.addItem(item("Preview", #selector(preview), key: "p"))
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Hide LockGlance", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(.separator())
+        appMenu.addItem(item("Quit LockGlance", #selector(quit), key: "q"))
+        appItem.submenu = appMenu
+
+        let editItem = NSMenuItem()
+        main.addItem(editItem)
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+
+        let windowItem = NSMenuItem()
+        main.addItem(windowItem)
+        let window = NSMenu(title: "Window")
+        window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowItem.submenu = window
+        NSApp.windowsMenu = window
+        return main
+    }
+
     // MARK: Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -58,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item("Preview", #selector(preview), key: "p"))
         menu.addItem(item("Lock Screen Now", #selector(lockNow)))
         menu.addItem(.separator())
+        menu.addItem(item("Show in Dock", #selector(toggleDock), state: cfg.showInDock))
         menu.addItem(item("Launch at Login", #selector(toggleLogin), state: SMAppService.mainApp.status == .enabled))
         menu.addItem(item("Quit LockGlance", #selector(quit), key: "q"))
     }
@@ -70,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggleEnabled() { ConfigStore.shared.config.enabled.toggle() }
+    @objc private func toggleDock() { ConfigStore.shared.config.showInDock.toggle() }
     @objc private func openSettingsAction() { openSettings() }
     @objc private func preview() { OverlayController.shared.showPreview() }
     @objc private func quit() { NSApp.terminate(nil) }
