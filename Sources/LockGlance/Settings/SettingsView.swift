@@ -11,9 +11,14 @@ struct SettingsView: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            WidgetGallery(onAdd: add)
+                .background(.background.opacity(0.4))
+
+            Divider()
+
             VStack(spacing: 12) {
                 toolbar
-                LayoutEditor(selection: $selection)
+                LayoutEditor(selection: $selection, onDrop: { w in store.config.widgets.append(w); selection = w.id })
                 Text("Drag widgets to arrange them; they snap to a grid where tiles line up. The dashed areas are where macOS draws its clock and login. Widgets appear when you lock the Mac (⌃⌘Q).")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -38,7 +43,7 @@ struct SettingsView: View {
                     } else {
                         VStack(spacing: 8) {
                             Image(systemName: "cursorarrow.click.2").font(.largeTitle).foregroundStyle(.tertiary)
-                            Text("Select a widget to change it,\nor add one with Add Widget.").multilineTextAlignment(.center).foregroundStyle(.secondary)
+                            Text("Select a widget to change it,\nor add one from the list on the left.").multilineTextAlignment(.center).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -54,16 +59,6 @@ struct SettingsView: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            Menu {
-                ForEach(WidgetKind.allCases) { k in
-                    Button { add(k) } label: { Label(k.title, systemImage: k.symbol) }
-                }
-            } label: {
-                Label("Add Widget", systemImage: "plus")
-            }
-            .menuStyle(.borderedButton)
-            .fixedSize()
-
             Button { OverlayController.shared.showPreview() } label: { Label("Preview", systemImage: "eye") }
 
             Spacer()
@@ -73,10 +68,13 @@ struct SettingsView: View {
         }
     }
 
-    private func add(_ kind: WidgetKind) {
-        // Drop new widgets in the middle-left, slightly offset each time so they don't stack exactly.
+    /// Adds a copy of a gallery widget in the middle-left, slightly offset each time so they don't stack exactly.
+    private func add(_ sample: WidgetInstance) {
         let n = Double(store.config.widgets.count % 6)
-        let w = WidgetInstance.new(kind, x: 0.08 + n * 0.02, y: 0.36 + n * 0.03)
+        var w = sample
+        w.id = UUID()
+        w.x = 0.08 + n * 0.02
+        w.y = 0.36 + n * 0.03
         store.config.widgets.append(w)
         selection = w.id
     }
@@ -99,6 +97,7 @@ struct SettingsView: View {
 
 struct LayoutEditor: View {
     @Binding var selection: UUID?
+    var onDrop: (WidgetInstance) -> Void = { _ in }
     @EnvironmentObject var store: ConfigStore
     @Local private var dragStart: [UUID: CGPoint] = [:]
 
@@ -121,6 +120,18 @@ struct LayoutEditor: View {
                 }
             }
             .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+            .dropDestination(for: String.self) { items, at in
+                guard let drag = items.lazy.compactMap(GalleryDrag.init).first else { return false }
+                // Centre the widget under the pointer, on the same 18 pt grid as dragging.
+                let size = drag.size.points(vertical: drag.vertical && drag.size.isBar)
+                let grid: CGFloat = 18
+                var x = ((at.x / scale - size.width / 2) / grid).rounded() * grid
+                var y = ((at.y / scale - size.height / 2) / grid).rounded() * grid
+                x = min(max(0, x), screen.width - size.width)
+                y = min(max(0, y), screen.height - size.height)
+                onDrop(drag.instance(x: Double(x / screen.width), y: Double(y / screen.height)))
+                return true
+            }
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.separator))
             .frame(maxWidth: .infinity, maxHeight: .infinity)

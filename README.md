@@ -40,7 +40,7 @@ The first launch opens Settings. Then:
 
 1. **General → Location**: search for your city (needed for weather, rain and the day bar).
 2. **General → Calendars / Music, Spotify and Photos**: allow access for the widgets you want. macOS can't show these prompts while the Mac is locked, so do it here.
-3. **Add Widget**, drag the widgets where you want them, and pick sizes and styles on the right. The dashed areas are where macOS draws its own clock and login.
+3. Pick widgets from the list on the left (filter by tiles or bars and size), click or drag them onto the layout, arrange them, and pick sizes and styles on the right. The dashed areas are where macOS draws its own clock and login.
 4. **Preview** shows the layout over your wallpaper. Lock with ⌃⌘Q (or *Lock Screen Now* in the menu) to see the real thing.
 5. Menu bar icon → **Launch at Login**. Under General you can also show LockGlance in the Dock and hide the menu bar icon; opening the app again always brings up Settings.
 

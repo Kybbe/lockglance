@@ -175,13 +175,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func openSettings() {
         if settingsWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 760),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1460, height: 780),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = "LockGlance"
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
-            w.minSize = NSSize(width: 980, height: 620)
+            w.minSize = NSSize(width: 1200, height: 640)
             w.contentView = NSHostingView(rootView: SettingsView()
                 .environmentObject(ConfigStore.shared)
                 .environmentObject(DataHub.shared))
