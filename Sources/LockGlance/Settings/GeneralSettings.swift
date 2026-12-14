@@ -134,7 +134,7 @@ struct GeneralSettings: View {
             } header: {
                 Text("Coding agents")
             } footer: {
-                Text("Agent status comes from the files your claude-cues hooks and OpenCode plugin write. Usage is read with the Claude Code login in your keychain and only sent to api.anthropic.com.")
+                Text("Agent status comes from one JSON file per chat in this folder, written by your agent hooks or plugins (format in the README). Usage is read with the Claude Code login in your keychain and only sent to api.anthropic.com.")
             }
 
             Section {

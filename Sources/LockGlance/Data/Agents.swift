@@ -34,7 +34,7 @@ struct AgentSession: Identifiable, Equatable {
     }
 }
 
-/// Follows the session files claude-cues writes (one JSON per session, see ~/.claude/hooks/notch-status.sh).
+/// Follows the session files that agent hooks or plugins write, one JSON per chat (format in the README).
 ///
 /// When the Mac locks, sessions that are working or waiting are noted. While locked, those and any that
 /// start later stay listed, so a chat that finishes shows a checkmark instead of disappearing. Sessions

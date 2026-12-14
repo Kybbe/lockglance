@@ -76,26 +76,42 @@ It works by holding a "prevent idle display sleep" power assertion (like `caffei
 
 ## Agent status
 
-LockGlance reads the session files that the claude-cues hooks (Claude Code) and its OpenCode plugin write, one JSON file per chat in `~/.claude/cues/sessions/` (the folder can be changed in Settings):
+The Agent Status widget reads one small JSON file per coding-agent chat from a folder, `~/.claude/cues/sessions/` by default (change it under General → Coding agents). Whatever tracks your agents (Claude Code hooks, an OpenCode plugin, a script) writes and updates these files:
 
 ```json
-{ "state": "working", "agent": "opencode", "start": 1796827438, "updated": 1796827438, "pid": 11098, "subagents": 0 }
+{
+  "state": "working",
+  "agent": "claude",
+  "start": 1765000000,
+  "updated": 1765000300,
+  "pid": 4242,
+  "subagents": 0,
+  "project": "Refactor the parser"
+}
 ```
 
-`state` is `working`, `asking`, `done` or `failed`. A file that disappears means the chat was stopped or closed. `project` (the chat title) is only shown if the widget's *Show chat titles* is on.
+| Field | Meaning |
+|---|---|
+| `state` | `working`, `asking` (waiting for you), `done` or `failed` |
+| `agent` | `claude`, `opencode`, `codex`, … (shown as the chat's name) |
+| `start`, `updated` | Unix timestamps: when the chat started, when the state last changed |
+| `pid` | The agent's process. If it dies without updating the file, the chat shows as stopped. Optional |
+| `subagents` | Running subagents, shown as a small badge. Optional |
+| `project` | The chat's title. Only shown if the widget's *Show chat titles* is on. Optional |
 
-When the Mac locks, the chats that are working or waiting are noted. While locked, those and any that start later stay on the widget, so a chat that finishes shows ✓ (or ✗) instead of vanishing. Chats that had already finished before you locked aren't shown. If an agent's process dies without saying so, the chat is shown as stopped.
+Deleting a file means the chat was stopped or closed.
 
-Any tool can feed the widget by writing files in that format, so it isn't tied to claude-cues.
+When the Mac locks, the chats that are working or waiting are noted. While locked, those and any that start later stay on the widget, so a chat that finishes shows ✓ (or ✗) instead of vanishing. Chats that had already finished before you locked aren't shown.
 
-Note: if the Mac goes to sleep while locked, the agents pause too. Keep it awake while agents run (for example with `caffeinate`).
+If the Mac goes to sleep while locked, the agents pause too. Keep it awake while agents run (for example with `caffeinate -i`), and see *Keep on while agents are working* above for the display.
 
-## Sharing with someone
+## Sharing a build
 
-- **From source** (recommended, since they can read it first): send the repo; they run the two scripts above.
-- **As an app**: `./scripts/build-app.sh --zip` makes `build/LockGlance.zip`. It's signed with your local certificate, not notarized, so they'll need to right-click → **Open** the first time (or allow it in System Settings → Privacy & Security).
+Building from source (the two scripts above) is the simplest, and lets people read what they run first.
 
-Agent status and Claude usage show "not set up" on a Mac without the cues files or a Claude Code login; everything else works on its own.
+To hand someone a ready-made app, `./scripts/build-app.sh --zip` makes `build/LockGlance.zip`. It's signed with your local certificate, not notarized by Apple, so the first time they'll need to right-click it → **Open** (or allow it under System Settings → Privacy & Security).
+
+Agent Status and Claude Usage show "not set up" on a Mac without session files or a Claude Code login; everything else works on its own.
 
 ## Troubleshooting
 
@@ -110,3 +126,7 @@ runs every data source once and prints what it got (no tokens or event titles). 
 ## Requirements
 
 macOS 15 or later (built and tested on macOS 27), Swift 6 (Command Line Tools are enough).
+
+## License
+
+[MIT](LICENSE). The lock screen window code is based on [SkyLightWindow](https://github.com/Lakr233/SkyLightWindow) (MIT).
