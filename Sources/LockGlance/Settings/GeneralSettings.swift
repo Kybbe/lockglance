@@ -29,6 +29,22 @@ struct GeneralSettings: View {
             }
 
             Section {
+                Picker("Keep display on", selection: $store.config.lockedDisplayMinutes) {
+                    ForEach(LockedDisplayOption.choices, id: \.minutes) { choice in
+                        Text(choice.label).tag(choice.minutes)
+                    }
+                }
+                if store.config.lockedDisplayMinutes != LockedDisplayOption.systemDefault {
+                    Toggle("Also on battery", isOn: $store.config.lockedDisplayOnBattery)
+                }
+                Toggle("Keep on while agents are working", isOn: $store.config.lockedDisplayWhileAgentsWork)
+            } header: {
+                Text("Display while locked")
+            } footer: {
+                Text("Counts from when the Mac locks, or from when you wake the display while it's locked. Only applies while the Mac is locked: the time until it locks still follows System Settings.")
+            }
+
+            Section {
                 if let p = store.config.location {
                     HStack {
                         Label(p.displayName, systemImage: "location.fill").lineLimit(1)

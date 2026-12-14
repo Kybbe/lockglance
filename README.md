@@ -44,6 +44,14 @@ The first launch opens Settings. Then:
 4. **Preview** shows the layout over your wallpaper. Lock with ⌃⌘Q (or *Lock Screen Now* in the menu) to see the real thing.
 5. Menu bar icon → **Launch at Login**. Under General you can also show LockGlance in the Dock and hide the menu bar icon; opening the app again always brings up Settings.
 
+## Keeping the display on while locked
+
+macOS has only one "turn display off when inactive" timer. If your Mac requires the password as soon as the display turns off (often set by a work profile), that one timer is both how soon the Mac locks and how long the lock screen stays lit.
+
+**General → Display while locked** sets a separate time for the second part: 2 minutes to 2 hours, or until you unlock. It counts from when the Mac locks, or from when you wake the display while it's locked. Optionally it also stays on while a coding agent is working or waiting for you. It only applies on power unless you turn on *Also on battery*.
+
+It works by holding a "prevent idle display sleep" power assertion (like `caffeinate -d`), and **only while the Mac is locked**, so the time until the Mac locks still follows System Settings and any profile. You can see it with `pmset -g assertions` while locked.
+
 ## How it works
 
 - macOS has no public API for lock-screen widgets. Like the other apps that do this, LockGlance uses **SkyLight**, the private framework of the window server: it creates a space at the level macOS uses for notifications on the lock screen and moves its windows into it (`Sources/LockGlance/LockScreen/SkyLight.swift`, ~70 lines, based on the MIT-licensed [SkyLightWindow](https://github.com/Lakr233/SkyLightWindow)).

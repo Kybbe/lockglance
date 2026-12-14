@@ -7,6 +7,8 @@ import Combine
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let monitor = LockMonitor()
+    private let lockedDisplayKeeper = LockedDisplayKeeper()
+    private var lockedDisplaySettingsSubscription: AnyCancellable?
     private var settingsWindow: NSWindow?
     private var appearanceSub: AnyCancellable?
 
@@ -23,9 +25,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 DispatchQueue.main.async { self?.applyPresence(ConfigStore.shared.config) }
             }
 
-        monitor.onLock = { OverlayController.shared.showOnLockScreen() }
-        monitor.onUnlock = { OverlayController.shared.hideLockScreen() }
-        monitor.onDisplaySleep = { asleep in DataHub.shared.setPaused(asleep) }
+        let displayKeeper = lockedDisplayKeeper
+        monitor.onLock = {
+            OverlayController.shared.showOnLockScreen()
+            displayKeeper.screenLocked()
+        }
+        monitor.onUnlock = {
+            OverlayController.shared.hideLockScreen()
+            displayKeeper.screenUnlocked()
+        }
+        monitor.onDisplaySleep = { asleep in
+            DataHub.shared.setPaused(asleep)
+            if !asleep { displayKeeper.displayWoke() }
+        }
+        lockedDisplaySettingsSubscription = ConfigStore.shared.$config
+            .map { "\($0.lockedDisplayMinutes)|\($0.lockedDisplayOnBattery)|\($0.lockedDisplayWhileAgentsWork)|\($0.enabled)" }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { _ in DispatchQueue.main.async { displayKeeper.settingsChanged() } }
         monitor.start()
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in

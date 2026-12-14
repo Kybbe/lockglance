@@ -56,6 +56,10 @@ struct AppConfig: Codable {
     var calendarIDs: [String]?
     var showInDock = false
     var showMenuBarIcon = true
+    /// How long the display stays on once locked: minutes, 0 for the system setting, -1 until unlocked.
+    var lockedDisplayMinutes = 0
+    var lockedDisplayOnBattery = false
+    var lockedDisplayWhileAgentsWork = false
 
     init() {}
 
@@ -89,6 +93,9 @@ struct AppConfig: Codable {
         calendarIDs = try? c.decodeIfPresent([String].self, forKey: .calendarIDs)
         showInDock = (try? c.decodeIfPresent(Bool.self, forKey: .showInDock)) ?? d.showInDock
         showMenuBarIcon = (try? c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon)) ?? d.showMenuBarIcon
+        lockedDisplayMinutes = (try? c.decodeIfPresent(Int.self, forKey: .lockedDisplayMinutes)) ?? d.lockedDisplayMinutes
+        lockedDisplayOnBattery = (try? c.decodeIfPresent(Bool.self, forKey: .lockedDisplayOnBattery)) ?? d.lockedDisplayOnBattery
+        lockedDisplayWhileAgentsWork = (try? c.decodeIfPresent(Bool.self, forKey: .lockedDisplayWhileAgentsWork)) ?? d.lockedDisplayWhileAgentsWork
     }
 }
 
