@@ -1,4 +1,5 @@
 import Foundation
+import IOKit
 import IOKit.pwr_mgt
 
 /// Keeps the display on for a while after the Mac locks, so the widgets stay visible.
@@ -21,7 +22,8 @@ final class LockedDisplayKeeper {
         isLocked = true
         startWindow()
         checkTimer?.invalidate()
-        checkTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+        // Often enough to notice a closed lid (in clamshell mode) or the end of the chosen time quickly.
+        checkTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.update() }
         }
         update()
@@ -70,6 +72,10 @@ final class LockedDisplayKeeper {
     private func shouldKeepDisplayOn() -> Bool {
         guard isLocked, config.enabled else { return false }
 
+        // A closed lid normally sleeps the Mac anyway. With an external display and power it doesn't
+        // (clamshell mode), but a closed lid still means you've walked away: never keep anything on then.
+        if Self.isLidClosed() { return false }
+
         let power = PowerSource.read()
         let onBattery = power.hasBattery && !power.onAC
         if onBattery && !config.lockedDisplayOnBattery { return false }
@@ -79,6 +85,16 @@ final class LockedDisplayKeeper {
 
         if config.lockedDisplayWhileAgentsWork && agentIsWorkingOrWaiting() { return true }
         return false
+    }
+
+    /// The built-in display's lid, from the power manager's "AppleClamshellState". False on Macs without a lid.
+    static func isLidClosed() -> Bool {
+        let rootDomain = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard rootDomain != 0 else { return false }
+        defer { IOObjectRelease(rootDomain) }
+        let state = IORegistryEntryCreateCFProperty(rootDomain, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue()
+        return (state as? Bool) ?? false
     }
 
     private func agentIsWorkingOrWaiting() -> Bool {

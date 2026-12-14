@@ -10,6 +10,7 @@ enum SelfCheck {
 
         line("SkyLight", SkyLight.shared.isAvailable ? "available" : "NOT available")
         line("Locked", LockMonitor.currentlyLocked() ? "yes" : "no")
+        line("Lid", LockedDisplayKeeper.isLidClosed() ? "closed" : "open")
         line("Config", ConfigStore.fileURL.path + (ConfigStore.shared.isFirstRun ? " (not created yet)" : ""))
 
         let p = PowerSource.read()

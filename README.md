@@ -50,6 +50,8 @@ macOS has only one "turn display off when inactive" timer. If your Mac requires 
 
 **General → Display while locked** sets a separate time for the second part: 2 minutes to 2 hours, or until you unlock. It counts from when the Mac locks, or from when you wake the display while it's locked. Optionally it also stays on while a coding agent is working or waiting for you. It only applies on power unless you turn on *Also on battery*.
 
+It never keeps anything on with the lid closed: closing the lid sleeps the Mac as usual (a display assertion can't prevent that), and in clamshell mode with an external display LockGlance lets the display turn off as soon as it sees the lid is closed.
+
 It works by holding a "prevent idle display sleep" power assertion (like `caffeinate -d`), and **only while the Mac is locked**, so the time until the Mac locks still follows System Settings and any profile. You can see it with `pmset -g assertions` while locked.
 
 ## How it works

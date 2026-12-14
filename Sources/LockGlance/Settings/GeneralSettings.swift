@@ -41,7 +41,7 @@ struct GeneralSettings: View {
             } header: {
                 Text("Display while locked")
             } footer: {
-                Text("Counts from when the Mac locks, or from when you wake the display while it's locked. Only applies while the Mac is locked: the time until it locks still follows System Settings.")
+                Text("Counts from when the Mac locks, or from when you wake the display while it's locked. Only applies while the Mac is locked: the time until it locks still follows System Settings. Never with the lid closed; closing the lid still puts the Mac to sleep.")
             }
 
             Section {
